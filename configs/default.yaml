@@ -1,0 +1,55 @@
+data:
+  cache_dir: data_cache
+  tracking_fps: 10.0
+  pose_fps: 25.0
+  chunk_size_frames: 5000
+  request_timeout_s: 60
+
+preprocessing:
+  smoothing_window_frames: 5
+  smoothing_polyorder: 2
+  max_player_speed_mps: 12.5
+  max_ball_speed_mps: 40.0
+  pitch_margin_m: 5.0
+  default_pitch_length_m: 105.0
+  default_pitch_width_m: 68.0
+  max_frame_gap_for_velocity: 2
+
+coverage:
+  reaction_time_s: 0.25
+  defender_max_speed_mps: 8.0
+  defender_accel_mps2: 5.5
+  ball_pass_speed_mps: 18.0
+  pass_horizon_s: 1.2
+  interception_margin_s: 0.20
+  max_cover_distance_m: 12.0
+  lane_corridor_half_width_m: 2.5
+  extrapolated_uncertainty_penalty_s: 0.15
+  coverage_score_threshold: 0.50
+  hysteresis_exit_threshold: 0.40
+
+handover:
+  min_prior_coverage_s: 0.40
+  min_gap_duration_s: 0.20
+  max_gap_duration_s: 5.00
+  min_restored_coverage_s: 0.30
+  max_interruption_gap_s: 0.20
+  ignore_already_uncovered: true
+  require_in_play_phase: true
+  exclude_set_plays: true
+  min_detected_share: 0.50
+
+exposure:
+  exploitation_horizon_s: 2.0
+  danger_goal_x_weight: 0.45
+  danger_centrality_weight: 0.20
+  danger_open_lane_weight: 0.35
+
+bodypose:
+  max_joint_mae_cm: 15.0
+  min_shoulder_width_m: 0.15
+  max_shoulder_width_m: 0.60
+  min_hip_width_m: 0.12
+  max_hip_width_m: 0.50
+  smoothing_window_frames: 5
+  orientation_penalty_gain_s: 0.25

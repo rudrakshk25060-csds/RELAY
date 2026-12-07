@@ -1,0 +1,33 @@
+# Python / virtualenvs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / Playwright
+node_modules/
+test-results/
+playwright-report/
+
+# Competition datasets & local caches (NEVER commit SkillCorner data!)
+data/
+data_cache/
+pose_data/
+*.jsonl
+*.jsonl.gz
+*.jsonl.zip
+*.parquet
+outputs/
+artifacts/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

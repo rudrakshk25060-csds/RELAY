@@ -1,0 +1,60 @@
+# RELAY — Mathematical Definitions & Assumptions
+
+This document defines the five core RELAY metrics formally and states every modeling assumption transparently.
+
+---
+
+## 1. Kinematic Defensive Coverage Model
+
+At each in-play frame $t$, raw tracking coordinates are normalized so the team in possession attacks left-to-right ($+x$), with opponent goal at $(+L/2, 0)$ where $L$ is the per-match `pitch_length`. Velocities $(\mathbf{v}_d, \mathbf{v}_a)$ are computed via gap-aware Savitzky-Golay differentiation in raw pitch coordinates **before** possession-based flipping.
+
+For defender $d$ and off-ball attacker $a$:
+
+1. **Ball arrival time** (nominal pass speed $v_{\text{pass}} = 18.0\,\text{m/s}$):
+   $$T_{\text{ball}}(a) = \frac{\|\mathbf{p}_a - \mathbf{p}_b\|_2}{v_{\text{pass}}}$$
+2. **Projected reception point** ($\tau_{\text{proj}} = \min(T_{\text{ball}}(a), 0.60\,\text{s})$):
+   $$\mathbf{r}_a = \mathbf{p}_a + \mathbf{v}_a \tau_{\text{proj}}$$
+3. **Directional kinematic Time-to-Intercept** to target $\mathbf{q} \in \{\mathbf{r}_a, \mathbf{q}^*_{\text{lane}}\}$:
+   Decompose defender velocity $\mathbf{v}_d$ into closing ($v_\parallel = \mathbf{v}_d \cdot \mathbf{u}_{d\to q}$) and lateral ($v_\perp$) components:
+   $$t_{\text{react,eff}}(d, \mathbf{q}) = t_{\text{react}} + \frac{\max(0, -v_\parallel) + 0.5\,v_\perp}{a_{\max}}$$
+   with trapezoidal acceleration-cruise travel time $t_{\text{move}}(\delta_{\text{rem}}; a_{\max}, v_{\max})$ and an extrapolation penalty $\sigma_{\text{ext}} = 0.15\,\text{s}$ whenever either player has `is_detected == False`.
+4. **Best-of Marking & Passing-Lane Interception:**
+   $$\Delta T_{\text{eff}}(d, a) = \max\Big(T_{\text{ball}}(a) - T_d(d, \mathbf{r}_a),\; T_{\text{ball}}(\mathbf{q}^*_{\text{lane}}) - T_d(d, \mathbf{q}^*_{\text{lane}})\Big)$$
+   mapped to a smooth coverage score $C_t(d, a) \in [0, 1]$ with hysteresis thresholds $(\theta_{\text{enter}}=0.50, \theta_{\text{exit}}=0.40)$ within spatial reach $d_{\max} = 12.0\,\text{m}$.
+
+**Key Assumptions:** Constant nominal pass velocity ($18\,\text{m/s}$), linear attacker projection capped at $0.60\,\text{s}$, uniform defender physical capacity ($v_{\max}=8.0\,\text{m/s}, a_{\max}=5.5\,\text{m/s}^2$), and isotropic turning penalty.
+
+---
+
+## 2. Core Metrics
+
+1. **Handover Gap Time (HGT / `gap_duration`, seconds, retrospective):**
+   Uncovered index count $\Delta t_{\text{gap}} = N_{\text{uncovered}} / f_s$ during which $|D_t(a)| = 0$ after $\ge 0.40\,\text{s}$ (`4` frames) prior effective team coverage, emitted strictly inside the censored band $\Delta t_{\text{gap}} \in [0.20\,\text{s}, 5.00\,\text{s}]$ (`2` to `50` frames; gaps $<0.2\,\text{s}$ or $>5.0\,\text{s}$ are discarded). Across categories, `gap_duration > 0` applies to `gapped_handover` (inter-defender transfer after $\ge 0.30\,\text{s}$ restoration by a different defender), `self_recovery` (same defender regains coverage, `is_transfer=False`), and right-censored `unrestored_exposure` (sequence ends without restoration). Note `HandoverConfig.min_detected_share = 0.50` is recorded in `detected_share` / `confidence` but is not enforced as a hard drop filter.
+2. **Coverage Overlap Time (COT / `overlap_duration`, seconds, retrospective):**
+   Accumulated simultaneous co-coverage count $N_{\text{overlap}} / f_s$ while both outgoing defender $d_{\text{out}}$ and incoming defender $d_{\text{in}}$ are in $D_t(a)$ within a $d_{\text{out}}$ stint before takeover (`best_score - old_score > 0.10`) or $d_{\text{out}}$ release. Includes instantaneous `0.0 s` swaps (`overlap_duration == 0.0`) when $d_{\text{in}}$ enters on the exact frame $d_{\text{out}}$ leaves, and accumulates across non-contiguous co-coverage frames during a stint.
+3. **Danger-Weighted Exposure (DWE, danger-seconds, retrospective):**
+   $$\text{DWE} = \text{gap\_duration} \times \bar{D}_{\text{spatial}}$$
+   where $D_{\text{spatial}} \in [0, 1]$ combines goal proximity ($w=0.45$), central corridor proximity ($w=0.20$), and passing-lane openness ($w=0.35$). `dwe_total` sums `DWE` across all events with `gap_duration > 0` (`gapped_handover`, `self_recovery`, and right-censored `unrestored_exposure`).
+4. **Exploitation Rate (ER, %):**
+   Fraction of eligible windows/landmarks in which an attacking pass targeting `attacker_id` has its SkillCorner pass **release** (`player_possession.frame_end`, where `end_type == "pass"`) inside $[t_0, t_0 + 2.0\,\text{s}]$ and is subsequently classified `pass_outcome == "successful"` (`match_exploitation_labels`). Note that receiver ball-control `frame_start` occurs a median `1.3 s` after pass release.
+5. **Orientation Readiness Penalty (ORP, seconds, experimental):**
+   $$\text{ORP}(d, a) = \gamma_{\text{orp}} \cdot \frac{1 - \cos(\theta_{\text{misalign}})}{2} \in [0, \gamma_{\text{orp}}]$$
+   where $\theta_{\text{misalign}}$ is the ground-plane angle between the defender's quality-gated shoulder/hip forward vector and the vector toward attacker $a$ ($\gamma_{\text{orp}} = 0.25\,\text{s}$); evaluated post-hoc on `outgoing_defender_id` in two pose matches (`1925299`, `1996435`) and not embedded in core `coverage.py` TTI.
+
+---
+
+## 3. Causal Kinematics, Prospective Evaluation & Remaining Limitations (`causal_v2`)
+
+1. **Causal Kinematics Estimator ($t \le t_0$):**
+   Player and ball velocities (`vx_norm`, `vy_norm`) and accelerations (`ax_norm`, `ay_norm`) at frame $t$ are estimated strictly causally via right-endpoint Savitzky–Golay trailing polynomial regression (`window=5`, quadratic on full segments of length $\ge 4$, linear on 3-frame segments, backward finite difference on length 2, null at single-frame boundary starts) over contiguous frame-step-1 segments within each period (`compute_player_kinematics`, `compute_ball_kinematics`). No observations at $t' > t$ enter kinematic estimates.
+2. **Retrospective Descriptive vs. Prospective Predictive Regimes:**
+   - **Retrospective Descriptive Analytics (`descriptive_handovers_summary.json`):** HGT, COT, and DWE summarize completed defensive handover/exposure sequences whose boundaries depend on future restoration (`frame_end`), and permit `~8.4%` duplicate positive pass labels across adjacent events without cooldown.
+   - **Prospective Prediction (`build_causal_prediction_cohort`):** Prediction occurs at causal transition landmark $t_0 = \text{frame\_start}$ triggered exclusively by history $\le t_0$ (`coverage_release`, `overlap_onset`, or `covered_switch` after $\ge 0.40\,\text{s}$ (`4` frames) of prior effective coverage), followed by a $2.0\,\text{s}$ (`20`-frame) forward cooldown per `(match_id, attacker_id)` guaranteeing zero duplicate positive pass labels.
+3. **Probability Skill & Rare-Event Calibration:**
+   - **Brier Skill Score (BSS):** $\text{BSS} = 1 - \text{BS}_{\text{model}} / (\bar{p}(1-\bar{p}))$, measuring skill relative to predicting sample prevalence ($\text{BSS}=0$).
+   - **Quantile-Binned ECE (`qECE`):** Equal-count decile binning over OOF predicted probabilities (`compute_quantile_calibration_stats`), avoiding the equal-width `[0, 0.1)` collapse artifact under ~1.7% event prevalence.
+4. **Known Limitations:**
+   - **Upstream Optical Extrapolation:** SkillCorner broadcast tracking uses an offline Kalman/optical tracker that labels out-of-camera players (`is_detected == False`). Even when filtering to `both_detected_start == True` at $t_0$, `4.4%` (`1,511 / 34,702`) of landmarks contain at least one `is_detected == False` frame in the trailing $[t_0-4, t_0-1]$ velocity/coverage-drop window, and upstream extrapolated tracks may implicitly carry smoothed multi-frame state from broadcast models.
+   - **Open-Play Phase Filter:** `build_causal_prediction_cohort` excludes `defending_set_play` frames using SkillCorner's interval-level `phases_of_play` table; however, `defending_phase` is excluded from all `M1`–`M5` predictive model inputs.
+   - **Simplified Physics & Small Sample Sizes for Pose:** Kinematic TTI assumes uniform defender speed/acceleration caps without player-specific physical profiles, and full body-pose ORP evaluation remains limited to two cached matches (`1925299`, `1996435`).
+
