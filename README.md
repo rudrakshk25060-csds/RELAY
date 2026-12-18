@@ -57,12 +57,12 @@ Across **20 SkillCorner Open Data A-League matches** (`1,244,814` frames; `19,33
 
 - **Scientific Limits:** Outcome `ER` tracks **completed-pass release** (`frame_end`, median `1.3 s` before receiver `frame_start`); `43.3%` offline extrapolated tracking (`42.0%` at `t0`), post-match `phases_of_play`, and `6.31%` top-decile precision mean **live real-time deployment has not been validated**; SkillCorner lacks coaching assignment labels, so results reflect observational geometric transitions rather than causal intent.
 - **No Competition Data Included:** Zero SkillCorner tracking or body-pose files are stored in Git (`data_cache/` is gitignored).
-- **Platform Scope:** Cross-platform dependencies live in `pyproject.toml` / `requirements.txt`; local validation ran on `macOS arm64` (`Python 3.14.2`, pinned dev lockfile `requirements-lock-macos-arm64.txt` is macOS-only and unsuitable for Linux). Linux CI (`ubuntu-latest`, Python `3.11–3.14`) is configured in `.github/workflows/ci.yml`.
+- **Platform Scope:** Cross-platform dependencies live in `pyproject.toml` / `requirements.txt`; local validation ran on `macOS arm64` (`Python 3.14.2`, pinned dev lockfile `requirements-lock-macos-arm64.txt` is macOS-only and unsuitable for Linux). Linux CI (`ubuntu-latest`, Python `3.11–3.14`) runs in `.github/workflows/ci.yml`.
 - **Clean-Checkout & Reproduction:** Offline unit/UI tests run without external data; full pipeline regeneration requires separately authorized network downloads (`~2.0 GB` SkillCorner Open Data + `~1.3 GB` HuggingFace body-pose); `--verify-only` requires the local Phase 4 manifest and its `40` artifacts in `data_cache/research/`.
 
 ```bash
 # 1. Clean checkout: install package + run offline tests (no data_cache required)
-python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest pytest-cov
+python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest
 
 # 2. Full authorized reproduction (downloads ~3.3 GB external SkillCorner/HF datasets)

@@ -8,11 +8,13 @@
 
 ---
 
-## 1. Repository Commit and Branch
+## 1. Repository Commit, Branch, and Synchronization History
 
-- **Branch:** `main`
-- **Base Commit (HEAD):** `d169a2a` (`Initial public release: RELAY defensive handover analytics`)
-- **Working Tree State:** Contains the verified audit fixes, expanded offline/UI tests, documentation synchronization edits, and this report (`SUBMISSION_READINESS_REPORT.md`), staged locally without pushing to GitHub. No SkillCorner datasets, `data_cache/`, or credentials are tracked or modified.
+- **Final Release Branch:** `main`
+- **Original Audit Baseline:** `d169a2a` (`Initial public release: RELAY defensive handover analytics`)
+- **Published Release Commit:** `1cbf7afba00a445e8c89c920f24cb600166ee41e` (`Finalize RELAY for Analytics Cup 2.0 submission`)
+- **Verified Post-Push State (at `1cbf7af`):** Synchronized with `origin/main` (`0` ahead / `0` behind) with a clean working tree (`nothing to commit, working tree clean`) and a passing GitHub Actions CI run (`Run 2`, ID `50266858682`, `4 jobs completed` across Python `3.11–3.14` on `ubuntu-latest`).
+- **Pending Release Polish (Current Local Diff):** Final documentation, CI `workflow_dispatch`/action-version, README install-line, and offline dashboard-fallback refinements are staged/prepared locally for final review prior to commit and push. No SkillCorner datasets, `data_cache/`, or credentials are tracked.
 
 ---
 
@@ -79,7 +81,8 @@
 | **Reproducibility CLI (`--verify-only`)** | **BLOCKED (Expected)** | Exits `1` with `[VERIFY FAIL] Integrity manifest not found...` in clean checkout without `data_cache/`. |
 | **Reproducibility CLI (`--phases phase2`)** | **BLOCKED (Expected)** | Exits `1` with `[REPRODUCE BLOCKED] Missing local SkillCorner match cache...` unless `--fetch-missing` or cached `data_cache/` is provided. |
 | **Configured Linting (`ruff` / `flake8`)** | **NOT RUN** | No linter is configured in `pyproject.toml` or `.github/workflows/ci.yml`. |
-| **Full 20-Match Pipeline & 2-Match Body-Pose Run** | **NOT RUN** | Excluded `~3.3 GB` SkillCorner & HuggingFace datasets are not stored in Git and were not downloaded during this local audit. |
+| **GitHub Actions CI (`1cbf7af`, Run 2 `50266858682`)** | **PASSED** | `completed successfully` (`4 jobs completed`: `ubuntu-latest`, Python `3.11`, `3.12`, `3.13`, `3.14`) running `pip install -e ".[dev]"` and `pytest --cov=relay --cov-report=term-missing` without `data_cache/`. |
+| **Full 20-Match Pipeline & 2-Match Body-Pose Run** | **NOT RUN (Post-Edit)** | Excluded `~3.3 GB` SkillCorner & HuggingFace datasets are not stored in Git and were not downloaded or recomputed locally after the audit edits; reported empirical metrics come from the pre-existing saved research outputs and committed `assets/*.png` figures. |
 
 ---
 
@@ -109,7 +112,7 @@
 
 1. **External SkillCorner & Body-Pose Data (`~3.3 GB`):** Excluded from Git (`data_cache/` is gitignored). Consequently, the 20-match raw recomputation, `--verify-only` against the `40`-file SHA-256 manifest, and `test_verify_frozen_artifacts_passes_on_workspace_manifest` could not execute offline in this clean checkout.
 2. **Live Chrome Browser Verification:** Blocked by missing Chrome DevTools remote debugging session (`DevToolsActivePort`).
-3. **Linux GitHub Actions & Windows:** Linux CI is configured in `.github/workflows/ci.yml` (`ubuntu-latest`, Python `3.11–3.14`), while local verification ran on macOS `arm64`; Windows is unconfigured and untested.
+3. **Linux GitHub Actions & Windows:** Linux CI (`ubuntu-latest`, Python `3.11–3.14`) ran and passed on `1cbf7af` (`Run 2`, ID `50266858682`), while local checks ran on macOS `arm64`; Windows remains unconfigured and untested. Any subsequent workflow edit requires a new GitHub Actions trigger after push to verify that specific commit.
 
 ---
 

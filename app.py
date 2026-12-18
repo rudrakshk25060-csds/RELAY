@@ -643,7 +643,7 @@ def page_handover_lab() -> None:
             )
         st.dataframe(pd.DataFrame(base_cols), use_container_width=True, hide_index=True)
         st.caption(
-            "Retrospective offline open-play events (`detected_share >= 0.50`, not live real-time predictions). `Outgoing` / `Incoming` reflect geometric bipartite TTI coverage rather than coaching man/zonal assignments."
+            "Retrospective offline open-play events (`detected_share >= 0.50`, not live real-time predictions). `Outgoing` / `Incoming` reflect geometric bipartite TTI coverage rather than coaching man/zonal assignments, and `DWE` is an interpretable heuristic exposure score (`gap_duration * mean(D_spatial)`), not an expected-goals or causal metric."
         )
     else:
         st.info("No events match the current filter criteria.")
@@ -898,7 +898,13 @@ def page_team_analysis() -> None:
             )
         st.dataframe(pd.DataFrame(phase_cols), use_container_width=True, hide_index=True)
     else:
-        st.info("Run `PYTHONPATH=. .venv/bin/python scripts/run_phase3c_measurement_repair.py` to generate repaired phase stratifications.")
+        st.info("Run `PYTHONPATH=. .venv/bin/python scripts/run_phase3c_measurement_repair.py` to generate repaired phase stratifications and interactive match tables.")
+        p3c_fig1 = Path("assets/phase3c_fig1_old_vs_repaired_taxonomy.png")
+        p3c_fig2 = Path("assets/phase3c_fig2_censoring_and_duration_audit.png")
+        if p3c_fig1.exists() and p3c_fig2.exists():
+            col_c1, col_c2 = st.columns(2, gap="large")
+            col_c1.image(str(p3c_fig1), caption="Saved Phase 3C Taxonomy & ER Audit (20 Matches)")
+            col_c2.image(str(p3c_fig2), caption="Saved Phase 3C DWE & Censoring Integrity Audit")
 
     if PHASE3C_MATCH_SUMMARIES_CSV.exists():
         ms = pd.read_csv(PHASE3C_MATCH_SUMMARIES_CSV)
@@ -937,7 +943,18 @@ def page_research_evidence() -> None:
 
     st.title("Research Evidence — Prospective Benchmark, Attribution & Limits")
     if not v2_data or not isinstance(v2_data, dict):
-        st.info("Run `PYTHONPATH=. .venv/bin/python scripts/reproduce_all.py --phases phase2 phase3a` to populate authoritative evaluation outputs.")
+        st.info("Run `PYTHONPATH=. .venv/bin/python scripts/reproduce_all.py --phases phase2 phase3a` to populate authoritative evaluation tables.")
+        p3a_figs = [
+            ("assets/phase3a_fig1_ablation_ladder.png", "Saved Phase 3A Controlled Feature Ablation Ladder"),
+            ("assets/phase3a_fig2_oof_permutation_and_logo.png", "Saved Held-Out Permutation & LOGO Attribution"),
+            ("assets/phase3a_fig3_paired_match_deltas.png", "Saved Paired 20-Match ΔPR-AUC & ΔBSS Distributions"),
+            ("assets/phase3a_fig4_detection_history_comparison.png", "Saved Tracking-History Regime Comparison"),
+        ]
+        avail = [(Path(p), cap) for p, cap in p3a_figs if Path(p).exists()]
+        if avail:
+            c_left, c_right = st.columns(2, gap="large")
+            for idx, (fp, cap) in enumerate(avail):
+                (c_left if idx % 2 == 0 else c_right).image(str(fp), caption=cap)
         return
 
     st.subheader("A. Prospective Causal Benchmark (59,792 Landmarks, 1,007 Releases, 1.684% Base Rate)")
