@@ -16,7 +16,7 @@ Phase 4B resolved the four internal reproducibility gaps flagged in [`docs/RELAY
 - Replaced legacy Phase 1 script orchestration with the authoritative Phase 2–4 dependency chain (`audit`, `phase2`, `bodypose`, `phase3a`, `phase3b`, `phase3c`, `phase4`, or `all`).
 - Added `--verify-only` to validate all `40` frozen SHA-256 digests offline without recomputing any 20-match model pipeline.
 - Added individual phase selection via `--phases` and opt-in inclusion of the `~1.3 GB` two-match pose pipeline via `--include-bodypose`.
-- Added explicit preflight checks (`check_phase_prerequisites`) for required raw/cached match inputs (`data_cache/matches/matches.json`, `data_cache/matches/<match_id>/`), Phase 2 cached parquets, and HuggingFace pose parquets (`data_cache/bodypose/`), failing early with actionable guidance when missing unless `--fetch-missing` is specified.
+- Added explicit preflight checks (`check_phase_prerequisites`) for required raw/cached match inputs (`data_cache/matches.json`, `data_cache/matches/<match_id>/`), Phase 2 cached parquets, and HuggingFace pose parquets (`data_cache/bodypose/`), failing early with actionable guidance when missing unless `--fetch-missing` is specified.
 - Added overwrite protection requiring explicit `--allow-overwrite` before regenerating cached frozen outputs.
 
 ### 2.2 Exact macOS ARM64 Dependency Lockfile (`requirements-lock-macos-arm64.txt`)
@@ -53,7 +53,7 @@ Updated [`README.md`](../README.md), [`docs/RELAY_REPRODUCIBILITY_INVENTORY.md`]
 
 ## 4. Remaining Constraints Outside Phase 4B Scope
 
-1. **Platform Scope:** [`requirements-lock-macos-arm64.txt`](../requirements-lock-macos-arm64.txt) was captured and verified on `Python 3.14.2` (`macOS-27.2.1-arm64`); Linux and Windows portability remains untested.
+1. **Platform Scope:** [`requirements-lock-macos-arm64.txt`](../requirements-lock-macos-arm64.txt) was captured and verified on `Python 3.14.2` (`macOS-27.2.1-arm64`); Linux CI (`ubuntu-latest`, Python `3.11–3.14`) is configured in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) using `pyproject.toml`, while Windows portability remains unconfigured and untested.
 2. **External Data Dependency for Full Regeneration:** Raw clean-room regeneration requires external downloads (`~2.0 GB` SkillCorner tracking/events and `~1.3 GB` HuggingFace body-pose data) not stored in the repository.
 3. **External HGBT Permutation Sensitivity:** Direct external callers instantiating `HistGradientBoostingClassifier` on `~48k` rows at `~1.7%` base rate remain subject to `~±0.003` PR-AUC sensitivity unless passing rows and columns in canonical order.
 4. **Archived Phase 1 Files:** Legacy pre-Phase-2 outputs (`research_results.json`, `bodypose_results_full.json`, `sensitivity_and_errors.json`, `causal_v1/causal_comparison.json`) remain frozen historical archives verified by SHA-256 rather than outputs regenerated from current `HEAD`.

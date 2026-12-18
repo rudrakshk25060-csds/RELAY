@@ -10,6 +10,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import polars as pl
+import requests
 import streamlit as st
 
 from relay import HandoverDetector, RelayConfig
@@ -155,7 +156,10 @@ def _apply_dark_chart(fig: go.Figure, title: str | None = None) -> go.Figure:
 
 @st.cache_data(show_spinner=False)
 def load_matches_catalog() -> list[dict]:
-    return relay_tracking.fetch_matches_index(CFG.data)
+    try:
+        return relay_tracking.fetch_matches_index(CFG.data)
+    except (requests.RequestException, OSError, ValueError):
+        return []
 
 
 @st.cache_resource(show_spinner="Running repaired offline HandoverDetector on selected match...")
@@ -199,12 +203,18 @@ def _load_json_if_exists(path: Path) -> dict | list | None:
     return None
 
 
-def _setup_sidebar() -> tuple[dict[int, str], int]:
+def _setup_sidebar() -> tuple[dict[int, str], int | None]:
     st.sidebar.title("RELAY Studio")
     st.sidebar.caption(
         "The Defensive Handover Clock · Offline Post-Match Audit & Causal Benchmark (Not Live Real-Time)."
     )
     matches = load_matches_catalog()
+    if not matches:
+        st.sidebar.warning(
+            "Match catalog unavailable offline (`data_cache/matches.json` not cached). "
+            "Pages 1 and 5–7 display available research artifacts; Pages 2–4 require cached SkillCorner match data."
+        )
+        return {}, None
     match_labels = {
         int(m["id"]): f"{m['id']} — {m['home_team']['short_name']} vs {m['away_team']['short_name']}"
         for m in matches
@@ -221,16 +231,29 @@ def _setup_sidebar() -> tuple[dict[int, str], int]:
     return match_labels, int(selected_mid)
 
 
-def _active_match_ctx() -> tuple[dict[int, str], int]:
+def _active_match_ctx() -> tuple[dict[int, str], int | None]:
     match_labels = st.session_state.get("_match_labels")
     selected_mid = st.session_state.get("_selected_mid")
-    if match_labels is None or selected_mid is None:
+    if match_labels is None:
         return _setup_sidebar()
-    return match_labels, int(selected_mid)
+    return match_labels, (int(selected_mid) if selected_mid is not None else None)
 
 
-def _match_detection_bundle(selected_mid: int):
-    meta, res = run_match_detection(selected_mid)
+def _match_detection_bundle(selected_mid: int | None):
+    if selected_mid is None:
+        st.info(
+            "No active match selected because SkillCorner `matches.json` is not cached locally and could not be fetched. "
+            "Run `PYTHONPATH=. .venv/bin/python scripts/reproduce_all.py --phases all --fetch-missing` to populate `data_cache/`."
+        )
+        return None, None, {}
+    try:
+        meta, res = run_match_detection(selected_mid)
+    except (requests.RequestException, FileNotFoundError, OSError, ValueError) as exc:
+        st.warning(
+            f"Tracking and event files for match `{selected_mid}` are unavailable locally (`{type(exc).__name__}`). "
+            "Populate `data_cache/matches/` with `scripts/reproduce_all.py --phases audit --fetch-missing` or check network access."
+        )
+        return None, None, {}
     player_names = {
         int(r["player_id"]): f"#{r['number']} {r['short_name']} ({r['role_acronym']})"
         for r in meta.players.iter_rows(named=True)
@@ -378,6 +401,18 @@ def page_overview() -> None:
                 """,
                 unsafe_allow_html=True,
             )
+    else:
+        st.info(
+            "Local `data_cache/research/` JSON/Parquet outputs are not present in this clean checkout. "
+            "Run `PYTHONPATH=. .venv/bin/python scripts/reproduce_all.py --phases all --include-bodypose --fetch-missing` "
+            "to regenerate interactive tables and cached match exploration."
+        )
+        fig2_path = Path("assets/fig2_benchmark_comparison_v2.png")
+        fig3_path = Path("assets/fig3_calibration_reliability.png")
+        if fig2_path.exists() and fig3_path.exists():
+            col_f2, col_f3 = st.columns(2, gap="large")
+            col_f2.image(str(fig2_path), caption="Saved Prospective Causal Benchmark (M1–M5)")
+            col_f3.image(str(fig3_path), caption="Saved Rare-Event Calibration & qECE")
 
     if phase3c_counts and isinstance(phase3c_counts, list):
         st.subheader("Phase 3C Repaired Retrospective Taxonomy (41,788 Valid Open-Play Events)")
@@ -435,9 +470,11 @@ def page_overview() -> None:
 
 def page_match_explorer() -> None:
     match_labels, selected_mid = _active_match_ctx()
+    label = match_labels.get(selected_mid, str(selected_mid)) if selected_mid is not None else "No Match Cached"
+    st.title(f"Match Explorer — {label}")
     meta, res, player_names = _match_detection_bundle(selected_mid)
-
-    st.title(f"Match Explorer — {match_labels[selected_mid]}")
+    if meta is None or res is None:
+        return
     active_frames = res.frames_norm.filter(
         pl.col("attacking_team_id").is_not_null() & pl.col("ball_x_norm").is_not_null()
     ).sort("frame")
@@ -490,9 +527,11 @@ def page_match_explorer() -> None:
 
 def page_handover_lab() -> None:
     match_labels, selected_mid = _active_match_ctx()
+    label = match_labels.get(selected_mid, str(selected_mid)) if selected_mid is not None else "No Match Cached"
+    st.title(f"Handover Lab — {label}")
     _, res, player_names = _match_detection_bundle(selected_mid)
-
-    st.title(f"Handover Lab — {match_labels[selected_mid]}")
+    if res is None:
+        return
 
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Gapped Transfers", f"{res.summary['gapped_handovers']:,}", f"Overlap: {res.summary['overlap_handovers']:,} · Instant: {res.summary['instant_handovers']:,}")
@@ -612,9 +651,11 @@ def page_handover_lab() -> None:
 
 def page_tactical_timeline() -> None:
     match_labels, selected_mid = _active_match_ctx()
+    label = match_labels.get(selected_mid, str(selected_mid)) if selected_mid is not None else "No Match Cached"
+    st.title(f"Tactical Timeline — {label}")
     meta, res, player_names = _match_detection_bundle(selected_mid)
-
-    st.title(f"Tactical Timeline — {match_labels[selected_mid]}")
+    if meta is None or res is None:
+        return
     gapped = res.handovers.filter(
         (pl.col("handover_type").is_in(["gapped_handover", "unrestored_exposure"]))
         & (pl.col("is_line_shift") == False)
@@ -682,7 +723,7 @@ def page_tactical_timeline() -> None:
 def page_pose_lab() -> None:
     st.title("Pose Lab — Exploratory Body Orientation Study (Null Result)")
     pose_res = _load_json_if_exists(POSE_V2_JSON)
-    if not pose_res or not isinstance(pose_res, dict):
+    if not pose_res or not isinstance(pose_res, dict) or "model_a" not in pose_res or "model_b" not in pose_res:
         st.info("Run `PYTHONPATH=. .venv/bin/python scripts/run_bodypose_study.py --full --causal-v2` to generate authoritative `causal_v2` pose results.")
         return
 
@@ -842,7 +883,7 @@ def page_team_analysis() -> None:
             "Defending Phase (Post-Match)": phase_df["phase_label"],
             "Valid Events (n)": phase_df["count"].map(lambda v: f"{v:,}"),
             "Gapped (n)": phase_df["n_gapped"].map(lambda v: f"{v:,}"),
-            "Median HGT (s)": phase_df["median_hgt_s"].map(lambda v: f"{v:.1f}s"),
+            "Median HGT (s)": phase_df["median_hgt_s"].map(lambda v: f"{v:.1f}s" if pd.notna(v) else "—"),
             "Uncapped DWE": phase_df["dwe_uncapped_total"].map(lambda v: f"{v:,.1f}"),
             "2s Release Rate (ER)": phase_df["er_pass_release"].map(lambda v: f"{v:.2%}"),
         }
@@ -873,7 +914,7 @@ def page_team_analysis() -> None:
             "Valid Events": ms["total_events"].map(lambda v: f"{v:,}"),
             "Gapped": ms["gapped_handovers"].map(lambda v: f"{v:,}"),
             "Overlap": ms["overlap_handovers"].map(lambda v: f"{v:,}"),
-            "Med HGT (s)": ms["hgt_median_s"].map(lambda v: f"{v:.1f}s"),
+            "Med HGT (s)": ms["hgt_median_s"].map(lambda v: f"{v:.1f}s" if pd.notna(v) else "—"),
             "Gapped ER": ms["exploitation_rate_gapped"].map(lambda v: f"{v:.2%}"),
             "Overlap ER": ms["exploitation_rate_overlap"].map(lambda v: f"{v:.2%}"),
             "Exposed ER": ms["exploitation_rate_exposed"].map(lambda v: f"{v:.2%}"),
@@ -884,7 +925,7 @@ def page_team_analysis() -> None:
                     "Instant": ms["instant_handovers"].map(lambda v: f"{v:,}"),
                     "Self-Rec": ms["self_recoveries"].map(lambda v: f"{v:,}"),
                     "Unrestored": ms["unrestored_exposures"].map(lambda v: f"{v:,}"),
-                    "Med COT (s)": ms["cot_median_s"].map(lambda v: f"{v:.1f}s"),
+                    "Med COT (s)": ms["cot_median_s"].map(lambda v: f"{v:.1f}s" if pd.notna(v) else "—"),
                 }
             )
         st.dataframe(pd.DataFrame(ms_cols), use_container_width=True, hide_index=True)

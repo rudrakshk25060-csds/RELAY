@@ -307,7 +307,8 @@ def main() -> None:
 
     ho = pl.read_parquet(Path(cfg.data.cache_dir) / "research" / "causal_v2" / "retrospective_handovers.parquet")
     pro = pl.read_parquet(Path(cfg.data.cache_dir) / "research" / "causal_v2" / "prospective_cohort.parquet")
-    sens = json.loads((Path(cfg.data.cache_dir) / "research" / "sensitivity_and_errors.json").read_text(encoding="utf-8"))
+    sens_path = Path(cfg.data.cache_dir) / "research" / "sensitivity_and_errors.json"
+    sens = json.loads(sens_path.read_text(encoding="utf-8")) if sens_path.exists() else {}
     pose_v2 = json.loads((Path(cfg.data.cache_dir) / "research" / "causal_v2" / "bodypose_results_v2.json").read_text(encoding="utf-8"))
 
     index = fetch_matches_index(cfg.data)

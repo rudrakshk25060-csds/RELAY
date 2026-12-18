@@ -184,7 +184,12 @@ def match_exploitation_labels(
 
 
 def compute_exploitation_rate(windows_df: pl.DataFrame) -> float:
-    """Compute Exploitation Rate (ER): share of eligible windows resulting in a completed pass."""
+    """Compute Exploitation Rate (ER): share of eligible windows with a completed-pass release within horizon.
+
+    Reads the `pass_received_within_horizon` indicator produced by `match_exploitation_labels`
+    (which checks SkillCorner `player_possession.frame_end` pass release within `horizon_s`
+    for passes subsequently marked `pass_outcome == 'successful'`).
+    """
     if windows_df.is_empty() or "pass_received_within_horizon" not in windows_df.columns:
         return 0.0
     return float(windows_df["pass_received_within_horizon"].mean() or 0.0)

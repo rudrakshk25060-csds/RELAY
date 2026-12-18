@@ -79,3 +79,12 @@ def test_preflight_checks_missing_inputs_and_overwrite_protection(tmp_path: Path
 
     # Passes when allow_overwrite=True
     reproduce_all.check_phase_prerequisites(["phase2"], cache_dir=cache_dir, allow_overwrite=True)
+
+
+def test_phase3b_and_phase4_scripts_avoid_stale_legacy_blockers() -> None:
+    """Ensure Phase 3B handles absent Phase-1 sensitivity archive and Phase 4 has no stale R1 issue."""
+    p3b_src = Path("scripts/run_phase3b_audit.py").read_text(encoding="utf-8")
+    assert "sens_path.exists()" in p3b_src
+
+    p4_src = Path("scripts/build_phase4_consolidation.py").read_text(encoding="utf-8")
+    assert "Orchestrator still invokes legacy" not in p4_src

@@ -90,6 +90,8 @@ def plot_coverage_frame(
             dx, dy = pos_lookup[did]
             ax, ay = pos_lookup[aid]
             sc = float(er["coverage_score"])
+            dt_val = er.get("delta_t_s")
+            dt_str = f"{float(dt_val):.2f}s" if dt_val is not None and np.isfinite(float(dt_val)) else "N/A"
             fig.add_trace(
                 go.Scatter(
                     x=[dx, ax],
@@ -97,7 +99,7 @@ def plot_coverage_frame(
                     mode="lines",
                     line=dict(color=f"rgba(56, 189, 248, {0.35 + 0.6 * sc:.2f})", width=2.5),
                     hoverinfo="text",
-                    text=f"Coverage {did} -> {aid}: score={sc:.2f}, dt={er['delta_t_s']:.2f}s",
+                    text=f"Coverage {did} -> {aid}: score={sc:.2f}, dt={dt_str}",
                     showlegend=False,
                 )
             )
@@ -112,11 +114,14 @@ def plot_coverage_frame(
         nums = [str(r.get("number") or r["player_id"]) for r in df.iter_rows(named=True)]
         det = [bool(r.get("is_detected")) for r in df.iter_rows(named=True)]
         symbols = ["circle" if d else "circle-open" for d in det]
-        hovers = [
-            f"{r.get('short_name') or r['player_id']} ({r.get('role_acronym') or '?'})<br>"
-            f"detected={r.get('is_detected')} | speed={r.get('speed', 0.0):.1f} m/s"
-            for r in df.iter_rows(named=True)
-        ]
+        hovers = []
+        for r in df.iter_rows(named=True):
+            sp_raw = r.get("speed")
+            sp_val = float(sp_raw) if sp_raw is not None and np.isfinite(float(sp_raw)) else 0.0
+            hovers.append(
+                f"{r.get('short_name') or r['player_id']} ({r.get('role_acronym') or '?'})<br>"
+                f"detected={r.get('is_detected')} | speed={sp_val:.1f} m/s"
+            )
         # Velocity vectors
         vx_lines_x, vx_lines_y = [], []
         for x, y, vx, vy in zip(xs, ys, vxs, vys):

@@ -147,7 +147,7 @@ Resolved in Phase 4B ([`docs/RELAY_PHASE4B_REPRODUCIBILITY_REPAIR.md`](./RELAY_P
 - Canonical `M4`/`M5` column order exported via `CANONICAL_PROSPECTIVE_NUMERIC_ORDER` in [`relay/evaluation.py`](../relay/evaluation.py).
 
 Remaining unresolved constraints:
-1. **External data dependency (no `.git` repo in workspace snapshot):** Zero competition tracking (`2.0 GB`) or HuggingFace body-pose (`1.3 GB`) files live in source control; fresh uncached runs require external network URLs.
+1. **External data dependency:** Zero competition tracking (`2.0 GB`) or HuggingFace body-pose (`1.3 GB`) files are committed to the Git repository (`data_cache/` is gitignored); fresh uncached runs require external network URLs (`--fetch-missing`).
 2. **macOS `arm64`-only lockfile verification:** `requirements-lock-macos-arm64.txt` is tested only on `macOS-27.2.1-arm64`; Linux/Windows wheel builds are untested (cross-platform bounds live in `pyproject.toml` / `requirements.txt`).
 3. **`HGBT` order sensitivity & archived Phase 1 files:** `HistGradientBoostingClassifier` remains sensitive (`~±0.003` PR-AUC) if external callers permute canonical row/column order, and pre-Phase-2/3C archived root outputs (`research_results.json`, `causal_v1/`) cannot be regenerated identically from current HEAD code.
 4. **Submission presentation outline:** [`docs/PRESENTATION_OUTLINE.md`](./PRESENTATION_OUTLINE.md) was subsequently synchronized post-Phase 4B with `causal_v2`, Phase 3A ablation, and repaired Phase 3C taxonomy numbers.

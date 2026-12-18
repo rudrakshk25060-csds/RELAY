@@ -291,7 +291,7 @@ def run_all_matches() -> None:
             "prediction_time": "t0 = frame_start (causal transition landmark observed at t0)",
             "observation_horizon": "t <= t0 (Savitzky-Golay trailing velocity/accel fit on [t-4..t]; 0.5s coverage drop [t0-4..t0]; >=0.3s prior coverage streak [t0-3..t0-1]; zero post-match phases_of_play features in M1-M5)",
             "cooldown_horizon": "20 frames (2.0s) minimum spacing per (match_id, attacker_id) so outcome horizons do not overlap",
-            "outcome_horizon": "[t0, t0 + 2.0s] ([t0, t0 + 20 frames]) pass reception exclusively as target label",
+            "outcome_horizon": "[t0, t0 + 2.0s] ([t0, t0 + 20 frames]) completed-pass release (`player_possession.frame_end` with `pass_outcome == 'successful'`) exclusively as target label",
             "eligible_cohort_filter": "off-ball (is_ball_carrier == False), not defending_set_play at t0, not conceded deep behind ball at t0",
         },
         "n_matches": len(match_ids),

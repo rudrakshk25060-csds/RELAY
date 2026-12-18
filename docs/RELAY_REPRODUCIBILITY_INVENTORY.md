@@ -1,7 +1,7 @@
 # RELAY: Reproducibility Inventory & Integrity Manifest (`Phase 4`)
 
 **Manifest File:** `data_cache/research/phase4_consolidation/artifact_integrity_manifest.json`  
-**Repository VCS Status:** No `.git` repository initialized (`local workspace only`).
+**Repository VCS Status:** Git repository initialized (branch `main`, `.gitignore` excludes `data_cache/`, `data/`, `pose_data/`, and `.venv/`).
 
 ---
 
@@ -10,7 +10,7 @@
 Exact developer runtime lockfile committed at [`requirements-lock-macos-arm64.txt`](../requirements-lock-macos-arm64.txt) (generated via `pip freeze`, `133` pinned packages):
 - **Python:** `3.14.2` (constraint in [`pyproject.toml`](../pyproject.toml): `>=3.11`)
 - **Verified Platform:** `macOS-27.2.1-arm64-arm-64bit-Mach-O` (`arm64`)
-- **Platform Limitation:** Verified exclusively on macOS `arm64` (includes macOS-only `appnope==1.0.0`); Linux/Windows wheel builds and solver compatibility are **not tested** and require `requirements.txt` / `pyproject.toml` instead.
+- **Platform Scope:** Cross-platform lower-bound dependencies live in `requirements.txt` and `pyproject.toml` (`requires-python = ">=3.11"`). Linux CI (`ubuntu-latest`, Python `3.11–3.14` offline test suite) is configured in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). The pinned `requirements-lock-macos-arm64.txt` lockfile is verified exclusively on `macOS arm64` (includes macOS-only `appnope==1.0.0`) and is unsuitable for Linux or Windows; Windows is unconfigured and untested.
 - **Installation:**
   - Exact locked environment (macOS `arm64` only): `python3.14 -m venv .venv && .venv/bin/pip install -r requirements-lock-macos-arm64.txt`
   - Unpinned lower-bound fallback: `pip install -r requirements.txt` (see [`pyproject.toml`](../pyproject.toml))
@@ -50,8 +50,8 @@ Exact developer runtime lockfile committed at [`requirements-lock-macos-arm64.tx
 | [`scripts/run_phase3c_measurement_repair.py`](../scripts/run_phase3c_measurement_repair.py) | Phase 3C repaired retrospective descriptive pipeline (**Active**) | 20 cached matches + `causal_v2/retrospective_handovers.parquet` (for old vs new table) | `data_cache/research/phase3c_measurement_repair/` (`corrected_handovers.parquet`, `event_category_counts.json`, `old_vs_new_comparison.json`, `audit_results.json`, `figures/`) | Reproducible (`~2 min`) |
 | [`scripts/build_phase4_consolidation.py`](../scripts/build_phase4_consolidation.py) | Phase 4 master JSON & SHA-256 manifest builder (**Active**) | Outputs of Phases 1–3C | `data_cache/research/phase4_consolidation/` (`authoritative_results_summary.json`, `artifact_integrity_manifest.json`) | Reproducible (`~2s`) |
 | [`scripts/reproduce_all.py`](../scripts/reproduce_all.py) | Authoritative Phase 2–4 orchestrator & integrity verifier (**Active, Repaired Phase 4B**) | Cached `data_cache/` or `--fetch-missing`; manifest for `--verify-only` | Orchestrates `audit -> phase2 -> bodypose -> phase3a -> phase3b -> phase3c -> phase4` with overwrite protection | **Reproducible** (`--verify-only` offline; full runs gated cleanly) |
-| `scripts/run_causal_cohort_check.py` | Phase 1 check (**Archived / Legacy**) | `research_results.json` + 20 cached matches | `data_cache/research/causal_v1/` | **Not exact-reproducible from HEAD** (depends on archived `research_results.json` & pre-Phase-2 suite) |
-| `scripts/generate_figures.py`, `run_sensitivity_and_errors.py`, `recompute_cv_only.py` | Phase 1 root artifact consumers (**Archived**) | Root `research_results.json`, `all_handovers.parquet`, `all_causal_windows.parquet` | Legacy root `assets/fig1..2`, `sensitivity_and_errors.json` | **Cannot reproduce pre-repair Phase 1 outputs** (`HandoverDetector` modified in Phase 3C; root `research_results.json` frozen) |
+| `scripts/run_causal_cohort_check.py` *(Not in repo)* | Phase 1 check (**Historical / Removed**) | `research_results.json` + 20 cached matches | `data_cache/research/causal_v1/` | **Not in repository & not reproducible from HEAD** (historical Phase 1 archive only) |
+| `scripts/generate_figures.py`, `run_sensitivity_and_errors.py`, `recompute_cv_only.py` *(Not in repo)* | Phase 1 root artifact consumers (**Historical / Removed**) | Root `research_results.json`, `all_handovers.parquet`, `all_causal_windows.parquet` | Legacy root `assets/fig1..2`, `sensitivity_and_errors.json` | **Not in repository** (`HandoverDetector` repaired in Phase 3C; root Phase 1 files remain frozen historical archives when present in `data_cache/research/`) |
 
 ---
 

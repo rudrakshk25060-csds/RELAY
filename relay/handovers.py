@@ -660,7 +660,7 @@ def _detect_handovers_with_diagnostics(
             contexts.append(", ".join(sorted(set(tags))) if tags else None)
         all_df = all_df.with_columns(pl.Series("relevant_event_context", contexts, dtype=pl.String))
 
-    # Match exploitation labels (leakage-free forward 2.0s pass reception check)
+    # Match exploitation labels (leakage-free forward 2.0s completed-pass release check)
     labeled_df = match_exploitation_labels(
         all_df,
         events_df,

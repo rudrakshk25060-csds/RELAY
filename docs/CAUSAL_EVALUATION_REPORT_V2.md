@@ -28,7 +28,7 @@ RELAY enforces a strict boundary between **retrospective descriptive analytics**
 | :--- | :---: | :---: |
 | **Matches** | 20 | 20 |
 | **Eligible Samples** | `47,749` retrospective exposure windows | `59,792` causal transition landmarks |
-| **Positive Exploitations (2.0s pass received)** | `601` | `1,007` |
+| **Positive Exploitations (2.0s completed-pass release)** | `601` | `1,007` |
 | **Base Prevalence ($\bar{p}$)** | `1.26%` | `1.68%` (`0.01684`) |
 | **Future-Conditioned Inclusion** | Yes (gap/restoration filters; back-dated overlaps) | **Removed** (`<= t0` only) |
 | **Post-Match Phase Feature in Models** | Yes (`defending_phase` in B4/B4b/B4c) | **Removed** (0 phase features in M1–M5) |
@@ -59,7 +59,7 @@ Evaluated on identical 5-fold match-disjoint `GroupKFold` splits saved in `data_
 
 ### Key Takeaways
 1. **Substantial Gain Over Strong Spatial/Kinematic Baseline (`M2 -> M4/M5`):** Relative to `M2` (which already includes nearest/2nd-nearest defender distance, closing speed, ball pressure distance, goal distance, and attacker speed), `M4 RELAY Logistic` raises PR-AUC from `0.0306` to `0.0559` (`+82.7%` relative), ROC-AUC from `0.6368` to `0.7745`, and BSS from `+0.0044` to `+0.0188`; `M5 RELAY HGBT` reaches `PR-AUC = 0.0593` (`3.52x` base prevalence), `ROC-AUC = 0.7796`, and `BSS = +0.0220`.
-2. **Temporal Dynamics Contribution (`M3 -> M4/M5`):** Adding `coverage_drop_05s`, `prior_cover_duration_s`, `landmark_type`, `attacker_speed_start`, and `nearest_def_closing_speed_mps` improves `M3 -> M4` from PR-AUC `0.0486` to `0.0559` (`ROC-AUC 0.7580 -> 0.7745`, `BSS +0.0162 -> +0.0188`), confirming temporal transition history carries predictive signal beyond single-frame RELAY geometry.
+2. **Temporal Dynamics vs. Trailing Velocity Kinematics (`M3 -> M4/M5`, clarified in Phase 3A):** Adding `coverage_drop_05s`, `prior_cover_duration_s`, `landmark_type`, `attacker_speed_start`, and `nearest_def_closing_speed_mps` improves `M3 -> M4` from PR-AUC `0.0486` to `0.0559` (`ROC-AUC 0.7580 -> 0.7745`, `BSS +0.0162 -> +0.0188`). However, controlled Phase 3A ablation (`docs/RELAY_FEATURE_ABLATION_REPORT.md`, `Exp F2 -> Exp E`) proved that when trailing velocity kinematics (`attacker_speed_start`, `nearest_def_closing_speed_mps`) are held fixed, removing the three explicit handover-history variables (`coverage_drop_05s`, `prior_cover_duration_s`, `landmark_type`) causes no statistically distinguishable loss (`HGBT 0.0603 -> 0.0593`, `ΔPR = -0.0010`, Wilcoxon `p = 0.9563`). Thus, the `M3 -> M4` gain reflects instantaneous kinematics and pass-lane geometry rather than handover-clock history.
 3. **Why Equal-Width ECE Was Replaced (`qECE` vs. `equal_width_ece`):** For `M1`, equal-width `[0, 1]` binning collapsed 100% of predictions into `[0, 0.1)`, producing an uninformative `equal_width_ece = 0.000018`, whereas 10 equal-count quantile bins resolve calibration errors across probability deciles (`qECE = 0.00202` for `M1`, falling to `0.00106` for `M4`).
 
 ![RELAY Causal V2 Prospective Benchmark](../assets/fig2_benchmark_comparison_v2.png)

@@ -812,7 +812,6 @@ def _build_estimator_pipeline(
     if estimator_kind == "logistic":
         clf = LogisticRegression(
             max_iter=1000,
-            C=1.0,
             random_state=random_state,
         )
     elif estimator_kind == "hgbt":
