@@ -12,9 +12,9 @@
 
 - **Final Release Branch:** `main`
 - **Original Audit Baseline:** `d169a2a` (`Initial public release: RELAY defensive handover analytics`)
-- **Published Release Commit:** `1cbf7afba00a445e8c89c920f24cb600166ee41e` (`Finalize RELAY for Analytics Cup 2.0 submission`)
-- **Verified Post-Push State (at `1cbf7af`):** Synchronized with `origin/main` (`0` ahead / `0` behind) with a clean working tree (`nothing to commit, working tree clean`) and a passing GitHub Actions CI run (`Run 2`, ID `50266858682`, `4 jobs completed` across Python `3.11–3.14` on `ubuntu-latest`).
-- **Pending Release Polish (Current Local Diff):** Final documentation, CI `workflow_dispatch`/action-version, README install-line, and offline dashboard-fallback refinements are staged/prepared locally for final review prior to commit and push. No SkillCorner datasets, `data_cache/`, or credentials are tracked.
+- **Earlier Release Commit:** `1cbf7afba00a445e8c89c920f24cb600166ee41e` (`1cbf7af`, `Finalize RELAY for Analytics Cup 2.0 submission` — passed GitHub Actions `Run 2`, ID `50266858682`, `4 jobs completed`)
+- **Latest Published Release Commit:** `8a784c25444f02ea2cda3c9e7a9ed8341eb20fd0` (`8a784c2`, `Polish RELAY release report, CI workflow, offline UI fallbacks, and presentation guide`)
+- **Verified Post-Push State (at `8a784c2`):** Synchronized with `origin/main` (`0` ahead / `0` behind) with a clean working tree prior to this documentation-only report update, and a passing GitHub Actions CI run (`Run 3`, ID `50269952488`, `completed successfully`, `4 jobs completed` across Python `3.11–3.14` on `ubuntu-latest`). No SkillCorner datasets, `data_cache/`, or credentials are tracked.
 
 ---
 
@@ -27,7 +27,7 @@
 | **Scripts (`scripts/`)** | `run_data_audit.py`, `run_research_pipeline.py`, `generate_figures_v2.py`, `run_bodypose_study.py`, `run_phase3a_ablation.py`, `run_phase3b_audit.py`, `run_phase3c_measurement_repair.py`, `build_phase4_consolidation.py`, `reproduce_all.py` | Full Phases 2–4 audit, prospective benchmark, body-pose study, controlled ablation, validity audit, retrospective measurement repair, manifest consolidation, and orchestrator |
 | **Tests (`tests/`)** | `test_ingestion_and_preprocessing.py`, `test_coverage_and_handovers.py`, `test_bodypose.py`, `test_evaluation.py`, `test_app_and_viz.py`, `test_reproducibility.py` | Unit, causality/leakage-invariance, state-machine, Streamlit `AppTest`, and manifest/preflight tests |
 | **Config & CI** | `pyproject.toml`, `requirements.txt`, `requirements-lock-macos-arm64.txt`, `configs/default.yaml`, `.github/workflows/ci.yml`, `.gitignore`, `LICENSE.md` | Packaging, dependencies, default thresholds, Ubuntu Python `3.11–3.14` CI workflow, MIT license |
-| **Docs & Assets** | `README.md`, 9 research/audit docs in `docs/`, 8 PNG figures in `assets/` | Public overview (`824` words, `2` figures), mathematical definitions, Phase 2–4B reports, saved benchmark/calibration/ablation/Phase 3C charts |
+| **Docs & Assets** | `README.md`, 10 research/audit/presentation docs in `docs/`, 8 PNG figures in `assets/` | Public overview (`821` words, `2` figures, `0` tables), mathematical definitions, Phase 2–4B reports, competition presentation guide, saved benchmark/calibration/ablation/Phase 3C charts |
 
 ---
 
@@ -65,7 +65,8 @@
 | `docs/METRICS_MATHEMATICS.md` | Updated §2–3 to match Phase 3C `relay/handovers.py` (`min_detected_share = 0.50` enforced, `>5.0s` censoring flags retained, `instant_handover` separated, contiguous `COT`). | P1 |
 | `docs/CAUSAL_EVALUATION_REPORT_V2.md` | Updated `"pass received"` -> `"completed-pass releases"` and added Phase 3A negative-finding clarification on `M3 -> M4` vs `Exp F2 -> Exp E`. | P1 |
 | `docs/RELAY_REPRODUCIBILITY_INVENTORY.md`, `docs/RELAY_RESEARCH_MASTER_REPORT.md`, `docs/RELAY_PHASE4B_REPRODUCIBILITY_REPAIR.md` | Corrected Git VCS status, removed `matches/matches.json` typo, clarified `.github/workflows/ci.yml` Linux CI vs macOS-only lockfile vs untested Windows, and marked legacy Phase 1 scripts as absent from repository. | P1 |
-| `tests/test_app_and_viz.py`, `tests/test_reproducibility.py` | Added tests for `None` hover values, offline clean-checkout rendering across all 7 Streamlit pages without network, synthetic match detection rendering of Pages 2–4, and Phase 3B/4 clean-room script guards. | P1 |
+| `tests/test_app_and_viz.py`, `tests/test_reproducibility.py` | Added tests for `None` hover values, offline clean-checkout rendering across all 7 Streamlit pages without network, synthetic match detection rendering of Pages 2–4, and Phase 3B/4 clean-room script guards (`1cbf7af`). | P1 |
+| `.github/workflows/ci.yml`, `README.md`, `app.py`, `docs/METRICS_MATHEMATICS.md`, `docs/FINAL_PRESENTATION_GUIDE.md` | Release polish (`8a784c2`): added `workflow_dispatch` and `actions/checkout@v7` / `actions/setup-python@v7` in CI, updated `README.md` install command to `pip install -e ".[dev]"`, added offline chart fallbacks in `app.py` (`Team Analysis` & `Research Evidence`) and heuristic `DWE` clarification, documented full TTI assumptions and heuristic `DWE` definition in `METRICS_MATHEMATICS.md`, and created `docs/FINAL_PRESENTATION_GUIDE.md`. | P1 |
 
 ---
 
@@ -76,19 +77,19 @@
 | **Syntax / Bytecode Compilation** (`Python 3.14.2`, `3.13.9`, `3.12.14`) | **PASSED** | `python -m compileall -q relay scripts tests app.py` exited `0` on all three Python versions. |
 | **Dependency Consistency** (`pip check`) | **PASSED** | `No broken requirements found.` |
 | **Module Import Checks** (`relay.*`, `app`, `scripts.*`) | **PASSED** | All `11` `relay` modules, `app`, and all `9` scripts imported cleanly (`ALL_IMPORTS_OK`). |
-| **Automated Test Suite** (`.venv/bin/pytest --cov=relay --cov-report=term-missing`) | **42 PASSED, 1 SKIPPED** | `42 passed, 1 skipped, 0 warnings` in `13.52s`; `88%` statement coverage (`2025` statements, `244` missed). |
+| **Automated Test Suite** (`.venv/bin/pytest --cov=relay --cov-report=term-missing`) | **42 PASSED, 1 SKIPPED** | `42 passed, 1 skipped, 0 warnings` in `14.13s`; `88%` statement coverage (`2025` statements, `244` missed). |
 | **Frozen Manifest Test** (`test_verify_frozen_artifacts_passes_on_workspace_manifest`) | **SKIPPED / BLOCKED** | Skipped automatically because `data_cache/research/phase4_consolidation/artifact_integrity_manifest.json` is not in the clean Git checkout. |
 | **Reproducibility CLI (`--verify-only`)** | **BLOCKED (Expected)** | Exits `1` with `[VERIFY FAIL] Integrity manifest not found...` in clean checkout without `data_cache/`. |
 | **Reproducibility CLI (`--phases phase2`)** | **BLOCKED (Expected)** | Exits `1` with `[REPRODUCE BLOCKED] Missing local SkillCorner match cache...` unless `--fetch-missing` or cached `data_cache/` is provided. |
 | **Configured Linting (`ruff` / `flake8`)** | **NOT RUN** | No linter is configured in `pyproject.toml` or `.github/workflows/ci.yml`. |
-| **GitHub Actions CI (`1cbf7af`, Run 2 `50266858682`)** | **PASSED** | `completed successfully` (`4 jobs completed`: `ubuntu-latest`, Python `3.11`, `3.12`, `3.13`, `3.14`) running `pip install -e ".[dev]"` and `pytest --cov=relay --cov-report=term-missing` without `data_cache/`. |
-| **Full 20-Match Pipeline & 2-Match Body-Pose Run** | **NOT RUN (Post-Edit)** | Excluded `~3.3 GB` SkillCorner & HuggingFace datasets are not stored in Git and were not downloaded or recomputed locally after the audit edits; reported empirical metrics come from the pre-existing saved research outputs and committed `assets/*.png` figures. |
+| **GitHub Actions CI (`8a784c2`, Run 3 `50269952488`)** | **PASSED** | `completed successfully` (`4 jobs completed` on `ubuntu-latest`: `test (3.11)` `1m 9s`, `test (3.12)` `2m 19s`, `test (3.13)` `1m 11s`, `test (3.14)` `1m 7s`) running `pip install -e ".[dev]"` and `pytest --cov=relay --cov-report=term-missing` without `data_cache/` (superseding `1cbf7af` `Run 2` `50266858682`, which also passed). |
+| **Full 20-Match Pipeline & 2-Match Body-Pose Run** | **NOT RUN (Clean Checkout)** | Excluded `~3.3 GB` SkillCorner & HuggingFace datasets are not stored in Git, and full 20-match raw recomputation was not performed in this clean checkout; reported empirical metrics come from the pre-existing saved research outputs and committed `assets/*.png` figures. |
 
 ---
 
 ## 6. Streamlit Application Verification
 
-- **Server Startup (`streamlit run app.py --server.port 8501 --server.headless true`):** **PASSED** — Uvicorn bound to port `8501` and served `HTTP/1.1 200 OK` on `http://localhost:8501`. Server was stopped cleanly after verification.
+- **Server Startup (`streamlit run app.py` headless):** **PASSED** — Streamlit server started successfully and returned HTTP/1.1 200 OK. Verified on port `8501` and post-polish on port `8502`, stopped cleanly after verification.
 - **Headless Application & 7-Page Coverage (`tests/test_app_and_viz.py`):** **PASSED**
   - `test_streamlit_app_all_pages_boot_cleanly`: Verifies app boot and Pages 1, 5, 6, 7.
   - `test_clean_checkout_app_and_pages_make_no_network_calls`: Verifies zero HTTP requests during clean-checkout boot.
@@ -104,7 +105,7 @@
   - **Prospective Benchmark (`n = 59,792` landmarks, `1,007` completed-pass releases, `1.684%` base rate):** `M1 = 0.0179`, `M2 = 0.0306`, `M3 = 0.0486`, `M4 = 0.0559` (`qECE = 0.00106`), `M5 = 0.0593` (`ROC-AUC = 0.7796`, `BSS = +0.0220`, `precision@top10 = 6.31%`). `M5 > M2` in `19/20` matches (`p < 0.0001`), while `M5 vs M4` (`+0.0034`, `10/20` wins, `p = 0.277`) is not statistically significant. Replicates on strict unextrapolated `[t0-9..t0]` tracking (`n = 30,873`, `665` releases, `M5 = 0.0620` vs `M2 = 0.0369`).
   - **Negative Predictive Findings Confirmed Honestly:** Removing temporal handover-history covariates (`Exp F2 -> Exp E`) gives HGBT `0.0603 -> 0.0593` (`ΔPR = -0.0010`, `p = 0.9563`); body-pose `XY + ORP` (`0.0971`) does not outperform `XY` alone (`0.0970`) across `1925299` & `1996435` (`n = 4,033`, `~62–69%` missing skeleton joints).
   - **Retrospective Taxonomy (`41,788` valid open-play `detected_share >= 0.50` events of `68,650` unfiltered):** `overlap_handover` (`11,794`, `ER = 0.72%`), `instant_handover` (`492`, `ER = 1.02%`), `gapped_handover` (`9,653`, median `HGT = 2.8 s`, `ER = 2.59%`, non-monotonic sub-2s ER), `self_recovery` (`7,420`, `ER = 2.39%`), `unrestored_exposure` (`12,429`, `ER = 4.11%`).
-- **README Compliance:** `README.md` is `824` words (`<= 1,000`-word limit) with `2` figures and `0` tables (`<= 2`-figure/table limit), zero local paths, and zero credentials.
+- **README Compliance:** `README.md` is `821` words (`<= 1,000`-word limit) with `2` figures and `0` tables (`<= 2`-figure/table limit), zero local paths, and zero credentials.
 
 ---
 
@@ -112,7 +113,7 @@
 
 1. **External SkillCorner & Body-Pose Data (`~3.3 GB`):** Excluded from Git (`data_cache/` is gitignored). Consequently, the 20-match raw recomputation, `--verify-only` against the `40`-file SHA-256 manifest, and `test_verify_frozen_artifacts_passes_on_workspace_manifest` could not execute offline in this clean checkout.
 2. **Live Chrome Browser Verification:** Blocked by missing Chrome DevTools remote debugging session (`DevToolsActivePort`).
-3. **Linux GitHub Actions & Windows:** Linux CI (`ubuntu-latest`, Python `3.11–3.14`) ran and passed on `1cbf7af` (`Run 2`, ID `50266858682`), while local checks ran on macOS `arm64`; Windows remains unconfigured and untested. Any subsequent workflow edit requires a new GitHub Actions trigger after push to verify that specific commit.
+3. **Linux GitHub Actions & Windows:** Linux CI (`ubuntu-latest`, Python `3.11–3.14`) ran and passed on `8a784c2` (`Run 3`, ID `50269952488`, all 4 matrix jobs succeeded), while local checks ran on macOS `arm64`; Windows remains unconfigured and untested. Any subsequent commit triggers a new CI run on push.
 
 ---
 
